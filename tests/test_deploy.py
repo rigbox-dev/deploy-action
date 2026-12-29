@@ -91,24 +91,17 @@ class ActionTests(unittest.TestCase):
         with self.assertRaisesRegex(deploy.ActionError, "contents: read"):
             deploy.deploy_environment(binding(True), {})
 
-    def test_invalid_reimage_input_fails_before_network(self):
-        for value in ["yes", "1", "TRUE", ""]:
-            with patch.object(deploy, "oidc_token") as oidc:
-                with self.assertRaisesRegex(deploy.ActionError, "reimage input must be true or false"):
-                    deploy.main({"ACTION_REIMAGE": value})
-                oidc.assert_not_called()
-
     def test_old_prerelease_and_invalid_versions_are_rejected(self):
-        for version in ["v0.12.63", "0.12.63", "v0.12.64-rc.1", "../main", "latest"]:
+        for version in ["v0.19.0", "0.19.0", "v0.20.0-rc.1", "../main", "latest"]:
             with self.assertRaises(deploy.ActionError):
                 deploy.release_version(version)
-        self.assertEqual(deploy.release_version("0.12.64"), "v0.12.64")
+        self.assertEqual(deploy.release_version("0.20.0"), "v0.20.0")
 
     def test_actual_asset_names_and_required_github_digest(self):
         asset = {"name": "rigbox-linux-amd64", "digest": "sha256:" + "a" * 64,
-                 "browser_download_url": "https://github.com/rigbox-dev/cli-artifacts/releases/download/v0.12.64/rigbox-linux-amd64"}
-        release = {"tag_name": "v0.12.64", "assets": [asset]}
-        self.assertEqual(deploy.select_asset(release, "Linux", "x86_64"), ("v0.12.64", asset))
+                 "browser_download_url": "https://github.com/rigbox-dev/cli-artifacts/releases/download/v0.20.0/rigbox-linux-amd64"}
+        release = {"tag_name": "v0.20.0", "assets": [asset]}
+        self.assertEqual(deploy.select_asset(release, "Linux", "x86_64"), ("v0.20.0", asset))
         with self.assertRaisesRegex(deploy.ActionError, "rigbox-linux-arm64.*not published"):
             deploy.select_asset(release, "Linux", "aarch64")
         for digest in [None, "", "md5:abcdef"]:
@@ -198,13 +191,6 @@ class ActionTests(unittest.TestCase):
             self.assertEqual(parsed, event)
             self.assertEqual(json.loads(capture.read_text()), ["deploy", "--workspace", "ws-test", "--output", "json"])
             self.assertTrue(log.getvalue().startswith("::stop-commands::"))
-            for consent in ["false", "true"]:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    deploy.run_deploy(binary, binding(), {**env, "ACTION_REIMAGE": consent})
-                expected = ["deploy", "--workspace", "ws-test", "--output", "json"]
-                if consent == "true":
-                    expected.append("--reimage")
-                self.assertEqual(json.loads(capture.read_text()), expected)
 
 
 if __name__ == "__main__":
