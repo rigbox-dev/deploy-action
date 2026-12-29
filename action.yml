@@ -2,7 +2,7 @@ name: Deploy to Rigbox
 description: Deploy a GitHub repository to its Rigbox workspace using GitHub OIDC.
 inputs:
   cli-version:
-    description: Rigbox CLI release (latest or a stable version at least v0.12.64).
+    description: Rigbox CLI release (latest or a stable version at least v0.20.0).
     default: latest
   api-url:
     description: Rigbox API base URL.
@@ -13,9 +13,6 @@ inputs:
   working-directory:
     description: Directory containing rig.yaml.
     default: .
-  reimage:
-    description: Explicitly allow replacing the workspace disk for an image deployment.
-    default: "false"
 outputs:
   workspace-id:
     description: Bound workspace ID.
@@ -51,6 +48,5 @@ runs:
         ACTION_API_URL: ${{ inputs.api-url }}
         ACTION_AUDIENCE: ${{ inputs.audience }}
         ACTION_WORKING_DIRECTORY: ${{ inputs.working-directory }}
-        ACTION_REIMAGE: ${{ inputs.reimage }}
         ACTION_GITHUB_TOKEN: ${{ github.token }}
       run: python3 "$GITHUB_ACTION_PATH/scripts/deploy.py"
